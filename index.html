@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>청풍초중 캘린더</title>
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales-all.min.js"></script>
+  <style>
+    :root {
+      --edu: #5a78c7;
+      --event: #e79600;
+      --etc: #8e5ba2;
+      --other: #666666;
+      --bg: #f7f8fc;
+      --card: #ffffff;
+      --text: #2d2d2d;
+      --subtext: #888;
+      --border: #e4e7f0;
+      --accent: #5b9bd5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+      min-height: 100vh;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    .header p {
+      font-size: 0.85rem;
+      color: var(--subtext);
+      margin-top: 4px;
+    }
+
+    /* API URL 입력 영역 */
+    .api-setup {
+      max-width: 760px;
+      margin: 0 auto 20px;
+      background: #fff8e1;
+      border: 1.5px dashed #e79600;
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    .api-setup p {
+      font-size: 0.82rem;
+      color: #7a5500;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+
+    .api-setup .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .api-setup input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1.5px solid #e0c870;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-family: monospace;
+      background: white;
+      color: var(--text);
+    }
+
+    .api-setup button {
+      padding: 8px 16px;
+      background: var(--event);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.83rem;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .api-setup button:hover { filter: brightness(90%); }
+
+    /* 필터 */
+    .filters {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 6px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      background: white;
+      color: var(--subtext);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-weight: 500;
+      transition: all 0.18s;
+    }
+
+    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .filter-btn[data-type="교육"].active { background: var(--edu); border-color: var(--edu); }
+    .filter-btn[data-type="행사"].active { background: var(--event); border-color: var(--event); }
+    .filter-btn[data-type="기타"].active { background: var(--etc); border-color: var(--etc); }
+
+    /* 범례 */
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      color: var(--subtext);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* 캘린더 카드 */
+    .calendar-card {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+      padding: 20px;
+    }
+
+    /* FullCalendar 오버라이드 */
+    .fc .fc-toolbar-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    .fc .fc-button {
+      background: var(--accent);
+      border-color: var(--accent);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 8px !important;
+    }
+
+    .fc .fc-button:hover { filter: brightness(90%); }
+    .fc .fc-button-active { filter: brightness(80%); }
+
+    .fc .fc-col-header-cell-cushion {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--subtext);
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    .fc .fc-daygrid-day-number {
+      font-size: 0.82rem;
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    .fc-event {
+      border-radius: 4px !important;
+      border: none !important;
+      font-size: 0.73rem !important;
+      font-family: 'Noto Sans KR', sans-serif;
+      padding: 1px 4px !important;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    .fc-event:hover { filter: brightness(75%); }
+
+    .fc-daygrid-day.selected-day {
+      background: #edf3fb !important;
+    }
+
+    .fc-day-today {
+      background: #fef9ed !important;
+    }
+
+    /* 일정 테이블 */
+    .schedule-section {
+      max-width: 760px;
+      margin: 20px auto 0;
+    }
+
+    .schedule-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+      padding-left: 4px;
+    }
+
+    #schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.05);
+    }
+
+    #schedule-table th {
+      background: #f0f4fb;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--subtext);
+      border-bottom: 1px solid var(--border);
+    }
+
+    #schedule-table td {
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    #schedule-table tr:last-child td { border-bottom: none; }
+    #schedule-table tr:hover td { background: #f7f9fd; }
+
+    .type-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: white;
+    }
+
+    /* 로딩 / 에러 */
+    .status-msg {
+      text-align: center;
+      padding: 40px;
+      color: var(--subtext);
+      font-size: 0.85rem;
+    }
+
+    .loading-dots::after {
+      content: '';
+      animation: dots 1.5s infinite;
+    }
+
+    @keyframes dots {
+      0%   { content: '.'; }
+      33%  { content: '..'; }
+      66%  { content: '...'; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h2>📆 청풍초중 캘린더</h2>
+    <p>오늘도 행복하세요 🍀</p>
+  </div>
+
+  <!-- API URL 설정 영역 -->
+  <div class="api-setup" id="api-setup">
+    <p>
+      ⚙️ <strong>앱스크립트 배포 URL을 입력해주세요.</strong><br>
+      앱스크립트 Code.gs에 <code>doGet</code> 함수 추가 후, 새로 배포한 URL을 아래에 입력하면 데이터가 연동됩니다.<br>
+      URL 끝에 <code>?action=getScheduleData</code>가 자동으로 붙습니다.
+    </p>
+    <div class="input-row">
+      <input type="text" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" />
+      <button onclick="loadWithUrl()">연결</button>
+    </div>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filters">
+    <button class="filter-btn active" data-type="전체">전체</button>
+    <button class="filter-btn" data-type="교육">교육</button>
+    <button class="filter-btn" data-type="행사">행사</button>
+    <button class="filter-btn" data-type="기타">기타</button>
+  </div>
+
+  <!-- 범례 -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--edu)"></div> 교육</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--event)"></div> 행사</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--etc)"></div> 기타</div>
+  </div>
+
+  <!-- 캘린더 -->
+  <div class="calendar-card">
+    <div id="status-msg" class="status-msg loading-dots">데이터 불러오는 중</div>
+    <div id="calendar" style="display:none"></div>
+  </div>
+
+  <!-- 일정 테이블 -->
+  <div class="schedule-section" id="schedule-section" style="display:none">
+    <div class="schedule-title" id="schedule-title"></div>
+    <table id="schedule-table">
+      <thead>
+        <tr><th>날짜</th><th>유형</th><th>내용</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    let allEvents = [];
+    let calendar;
+    let lastSelectedDateCell = null;
+
+    // URL 파라미터에서 API URL 읽기 (노션 임베드 시 URL에 ?api=... 로 고정 가능)
+    const urlParams = new URLSearchParams(window.location.search);
+    const presetApi = urlParams.get('api');
+    if (presetApi) {
+      document.getElementById('api-url-input').value = presetApi;
+      document.getElementById('api-setup').style.display = 'none';
+      initCalendar(presetApi);
+    } else {
+      initEmptyCalendar();
+    }
+
+    function loadWithUrl() {
+      const url = document.getElementById('api-url-input').value.trim();
+      if (!url) return alert('URL을 입력해주세요.');
+      document.getElementById('api-setup').style.display = 'none';
+      initCalendar(url);
+    }
+
+    function typeColor(type) {
+      if (type === '교육') return '#5a78c7';
+      if (type === '행사') return '#e79600';
+      if (type && type.startsWith('기타')) return '#8e5ba2';
+      return '#666666';
+    }
+
+    function transformEvents(events) {
+      return events.map(e => ({
+        title: (e.description || '').length > 18 ? e.description.slice(0, 18) + '…' : (e.description || ''),
+        start: e.start,
+        allDay: true,
+        color: typeColor(e.type || ''),
+        textColor: 'white',
+        extendedProps: { description: e.description, type: e.type }
+      }));
+    }
+
+    function updateTable(events, dateStr) {
+      const section = document.getElementById('schedule-section');
+      const tbody = document.querySelector('#schedule-table tbody');
+      tbody.innerHTML = '';
+      if (events.length === 0) { section.style.display = 'none'; return; }
+
+      document.getElementById('schedule-title').textContent = dateStr + ' 일정';
+      events.forEach(e => {
+        const color = typeColor(e.type || '');
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${e.start}</td>
+          <td><span class="type-badge" style="background:${color}">${e.type || '기타'}</span></td>
+          <td>${e.description || ''}</td>
+        `;
+        tbody.appendChild(row);
+      });
+      section.style.display = 'block';
+    }
+
+    function highlightSelectedDate(dateStr) {
+      if (lastSelectedDateCell) lastSelectedDateCell.classList.remove('selected-day');
+      const cells = document.querySelectorAll(`.fc-daygrid-day[data-date="${dateStr}"]`);
+      if (cells.length > 0) {
+        cells[0].classList.add('selected-day');
+        lastSelectedDateCell = cells[0];
+      }
+    }
+
+    function initEmptyCalendar() {
+      document.getElementById('status-msg').style.display = 'none';
+      document.getElementById('calendar').style.display = 'block';
+      const calendarEl = document.getElementById('calendar');
+      calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'ko',
+        height: 'auto',
+        events: []
+      });
+      calendar.render();
+      setupFilters();
+    }
+
+    function initCalendar(apiUrl) {
+      const jsonUrl = apiUrl + (apiUrl.includes('?') ? '&' : '?') + 'action=getScheduleData';
+
+      fetch(jsonUrl)
+        .then(res => {
+          if (!res.ok) throw new Error('네트워크 오류');
+          return res.json();
+        })
+        .then(events => {
+          allEvents = events;
+          document.getElementById('status-msg').style.display = 'none';
+          document.getElementById('calendar').style.display = 'block';
+
+          const calendarEl = document.getElementById('calendar');
+          calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'ko',
+            height: 'auto',
+            dateClick: function(info) {
+              highlightSelectedDate(info.dateStr);
+              const matched = allEvents.filter(e => e.start === info.dateStr);
+              updateTable(matched, info.dateStr);
+            },
+            events: transformEvents(events)
+          });
+          calendar.render();
+          setupFilters();
+        })
+        .catch(err => {
+          document.getElementById('status-msg').innerHTML =
+            '❌ 데이터를 불러오지 못했어요.<br><small style="color:#aaa">CORS 설정 또는 URL을 확인해주세요.</small>';
+          document.getElementById('status-msg').style.animation = 'none';
+          initEmptyCalendar();
+        });
+    }
+
+    function setupFilters() {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          const type = this.dataset.type;
+          let filtered = allEvents;
+          if (type !== '전체') {
+            filtered = allEvents.filter(e => type === '기타' ? (e.type || '').startsWith('기타') : e.type === type);
+          }
+          if (calendar) {
+            calendar.removeAllEvents();
+            calendar.addEventSource(transformEvents(filtered));
+          }
+          document.getElementById('schedule-section').style.display = 'none';
+        });
+      });
+    }
+  </script>
+</body>
+</html>
